@@ -82,6 +82,7 @@ HTTP 422，`errorKey: "common.validationFailed"`，`data.errors` 为数组，每
 - `field`：JSON 路径（点号 + 下标），请求体字段直接写名字，查询 / 路径参数写 `query.page`、`path.id`
 - `rule`：取值 `required`、`type`、`email`、`url`、`uuid`、`min`、`max`、`minLength`、`maxLength`、`minItems`、`maxItems`、`pattern`、`enum`、`format`、`exists`（引用的资源不存在）、`contains`（数组缺少必需元素，`params.value` 给出该元素），以及各服务自定义的 lowerCamelCase 名；`params` 可选，给出约束参数
 - 字段类型不符（如字符串传数字）、枚举值非法也属于 422，`rule` 分别为 `type`、`enum`
+- 日期、时间字段的字符串不符合 §4 的格式（含不存在的日期；日期只接受 `YYYY-MM-DD`，时间须含秒与偏移，`T`、`Z` 大写）：`rule` 为 `format`，`params.format` 为 `date` / `date-time`；非字符串仍为 `type`
 - 查询参数中非法的 `sort` 字段、`cursor`：422，`field` 为 `query.sort` / `query.cursor`
 - 字符串长度（`minLength`、`maxLength`）按 Unicode 码点计数
 - 未知字段：忽略

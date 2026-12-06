@@ -148,6 +148,9 @@ components:
         day:
           type: string
           format: date
+        at:
+          type: string
+          format: date-time
         count:
           type: integer
           minimum: 1
