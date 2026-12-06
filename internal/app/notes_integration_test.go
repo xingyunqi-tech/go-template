@@ -26,6 +26,7 @@ import (
 	"github.com/xingyunqi-tech/go-template/internal/config"
 	"github.com/xingyunqi-tech/go-template/internal/testutil"
 	"github.com/xingyunqi-tech/go-template/openapi"
+	"github.com/xingyunqi-tech/go-template/pkg/ratelimit"
 )
 
 // specRouter finds the documented operation of a response to validate it against openapi.json.
@@ -331,9 +332,15 @@ func TestRevokedSessionsAndRateLimitsUseTheSharedKeys(t *testing.T) {
 		require.Equal(t, http.StatusOK, a.do(http.MethodGet, "/api/v1/notes", token, "").Status)
 	}
 
-	ipKey, err := a.infra.Redis.Get(t.Context(), "rl:app-test-ip:ip:127.0.0.1").Result()
+	ipKey := "rl:app-test-ip:ip:127.0.0.1"
+	seeded := time.Now().Add(5 * time.Second).UnixMilli()
+	require.NoError(t, a.infra.Redis.Set(t.Context(), ipKey, strconv.FormatInt(seeded, 10), time.Minute).Err())
+	require.Equal(t, http.StatusOK, a.do(http.MethodGet, "/api/v1/notes", token, "").Status)
+
+	rule := ratelimit.PrivateIP("app-test")
+	tat, err := a.infra.Redis.Get(t.Context(), ipKey).Int64()
 	require.NoError(t, err)
-	assert.Regexp(t, `^\d{13}$`, ipKey)
+	assert.Equal(t, seeded+rule.Period.Milliseconds()/int64(rule.Rate), tat)
 
 	require.NoError(t, a.infra.Redis.Set(t.Context(), "auth:revoked:sid:"+sid.String(), "1", time.Minute).Err())
 
